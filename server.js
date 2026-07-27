@@ -4,6 +4,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const { draftMessage } = require('./lib/messageWriter');
 const cardStore = require('./lib/cardStore');
+const { rateLimit } = require('./lib/rateLimit');
 
 // Minimal .env support so GEMINI_API_KEY=... / UPSTASH_...=... in a local
 // .env file work without adding the `dotenv` dependency. Real env vars win.
@@ -24,12 +25,30 @@ const cardStore = require('./lib/cardStore');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Render (and most PaaS hosts) sit behind a reverse proxy — without this,
+// every request looks like it comes from the same internal IP, which would
+// make the rate limiter below useless.
+app.set('trust proxy', 1);
+
 // Allow largish payloads since photos are sent as base64 data URLs.
 app.use(express.json({ limit: '8mb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+
+// index: false — we render index.html and card/view.html ourselves (to
+// inject per-page Open Graph tags), so static serving shouldn't intercept
+// those with the raw, unfilled template first.
+app.use(express.static(path.join(__dirname, 'public'), { index: false }));
 
 function makeId(len = 8) {
   return crypto.randomBytes(len).toString('base64url').slice(0, len);
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 const THEME_TONES = {
@@ -49,8 +68,23 @@ function validTone(theme, tone) {
   return tones.includes(tone) ? tone : tones[0];
 }
 
+// Card creation: generous enough for a real person writing a few cards,
+// tight enough to stop scripted spam from burning through Upstash quota.
+const createCardLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 12,
+  message: 'Too many cards created from this connection — please wait a few minutes and try again.'
+});
+
+// AI framing hits a metered external API — kept stricter than card creation.
+const frameMessageLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 15,
+  message: 'Too many AI drafting requests — please wait a few minutes and try again.'
+});
+
 // ---------- API: save a card ----------
-app.post('/api/cards', async (req, res) => {
+app.post('/api/cards', createCardLimiter, async (req, res) => {
   const { recipient, sender, message, theme, tone, bg, image } = req.body || {};
 
   if (!recipient || !message) {
@@ -112,7 +146,7 @@ app.get('/api/cards/:id', async (req, res) => {
 // ---------- API: AI-assisted message framing ----------
 // Works with zero setup (template fallback). Upgrades to real Gemini output
 // automatically once GEMINI_API_KEY is set in the environment.
-app.post('/api/frame-message', async (req, res) => {
+app.post('/api/frame-message', frameMessageLimiter, async (req, res) => {
   const { context, theme, tone, length } = req.body || {};
 
   if (!context || typeof context !== 'string' || !context.trim()) {
@@ -141,16 +175,57 @@ app.post('/api/frame-message', async (req, res) => {
 });
 
 // ---------- delivery page ----------
-// Serves the same view.html shell for any card id; view.js reads the id
-// from the URL path and fetches the data client-side.
-app.get('/card/:id', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'card', 'view.html'));
+// Server-renders view.html per request (rather than serving the static file)
+// so link previews in WhatsApp/iMessage/Slack/etc. show the right title,
+// description, and themed image — those scrapers don't run JavaScript, so
+// this has to happen before the page ever reaches a browser.
+app.get('/card/:id', async (req, res) => {
+  const origin = `${req.protocol}://${req.get('host')}`;
+  const cardUrl = `${origin}/card/${req.params.id}`;
+
+  let card = null;
+  try {
+    card = await cardStore.getCard(req.params.id);
+  } catch (err) {
+    console.error('[card page] failed to fetch card for preview tags:', err);
+  }
+
+  const ogTitle = card ? `A card for ${card.recipient} · Keepsake` : "You've received a card · Keepsake";
+  const ogDescription = card ? `${card.sender} sent you a card. Tap to open it.` : 'Tap to open your card.';
+  const ogImage = `${origin}/og/${card ? card.theme : 'default'}.png`;
+
+  try {
+    let html = fs.readFileSync(path.join(__dirname, 'public', 'card', 'view.html'), 'utf-8');
+    html = html
+      .split('{{OG_TITLE}}').join(escapeHtml(ogTitle))
+      .split('{{OG_DESCRIPTION}}').join(escapeHtml(ogDescription))
+      .split('{{OG_IMAGE}}').join(escapeHtml(ogImage))
+      .split('{{OG_URL}}').join(escapeHtml(cardUrl));
+    res.set('Content-Type', 'text/html');
+    res.send(html);
+  } catch (err) {
+    console.error('[card page] failed to render:', err);
+    res.sendFile(path.join(__dirname, 'public', 'card', 'view.html'));
+  }
 });
 
+// ---------- homepage / composer ----------
+function renderHome(req, res) {
+  const origin = `${req.protocol}://${req.get('host')}`;
+  try {
+    let html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf-8');
+    html = html.split('{{ORIGIN}}').join(escapeHtml(origin));
+    res.set('Content-Type', 'text/html');
+    res.send(html);
+  } catch (err) {
+    console.error('[home] failed to render:', err);
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  }
+}
+app.get('/', renderHome);
+
 // Everything else falls back to the composer shell.
-app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
+app.get('*', renderHome);
 
 app.listen(PORT, () => {
   console.log(`Keepsake is running -> http://localhost:${PORT}`);

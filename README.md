@@ -148,4 +148,3 @@ just recommended, if you deploy to Vercel.
 - The Upstash free tier is 256MB storage / 500,000 commands per month —
   generous for personal use (each card is a handful of commands), but worth
   knowing if you expect real traffic.
-"# keepshake" 

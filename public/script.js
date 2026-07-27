@@ -270,7 +270,10 @@
           length: aiLengthInput.value
         })
       });
-      if (!res.ok) throw new Error('request failed');
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || 'request failed');
+      }
       const data = await res.json();
       messageInput.value = data.message;
       updatePreview();
@@ -279,7 +282,9 @@
         : 'Quick draft (no AI key configured yet) — feel free to edit it before sending.';
       aiNote.hidden = false;
     } catch (err) {
-      aiNote.textContent = "Couldn't reach the writing assist right now — you can still write it yourself below.";
+      aiNote.textContent = err.message && err.message !== 'request failed'
+        ? err.message
+        : "Couldn't reach the writing assist right now — you can still write it yourself below.";
       aiNote.hidden = false;
     } finally {
       aiDraftBtn.disabled = false;
@@ -370,14 +375,19 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      if (!res.ok) throw new Error('Request failed');
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || 'Request failed');
+      }
       const data = await res.json();
       const link = `${window.location.origin}${data.url}`;
       shareLinkInput.value = link;
       shareBox.hidden = false;
       shareNote.hidden = true;
     } catch (err) {
-      shareNote.textContent = "Couldn't reach the server for a shareable link. Make sure the backend is running (see README) — you can still download the card below.";
+      shareNote.textContent = err.message && err.message !== 'Request failed'
+        ? err.message
+        : "Couldn't reach the server for a shareable link. Make sure the backend is running (see README) — you can still download the card below.";
       shareNote.hidden = false;
     } finally {
       shareBtn.disabled = false;

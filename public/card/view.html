@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>You've received a card · Keepsake</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Caveat:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="view.css">
+</head>
+<body>
+
+<canvas id="ambientCanvas"></canvas>
+<div id="glowLayer" hidden></div>
+
+<div class="arrival-stage" id="arrivalStage">
+  <p class="tap-hint" id="tapHint">tap to open</p>
+
+  <div class="envelope" id="envelope">
+    <div class="envelope-back"></div>
+    <div class="seal-ripple" id="sealRipple"></div>
+    <div class="wax-seal" id="waxSeal">
+      <svg id="sealIcon" viewBox="0 0 24 24"></svg>
+    </div>
+    <div class="envelope-front"></div>
+    <div class="envelope-flap" id="envelopeFlap"></div>
+  </div>
+
+  <article class="letter-card" id="letterCard">
+    <div class="card-border"></div>
+    <div class="card-photo-wrap" id="cardPhotoWrap" hidden><img id="cardPhoto" alt=""></div>
+    <p class="card-eyebrow" id="cardEyebrow">for</p>
+    <h2 class="card-recipient" id="cardRecipient"></h2>
+    <p class="card-message" id="cardMessage"></p>
+    <p class="card-signature" id="cardSignature"></p>
+  </article>
+</div>
+
+<div class="action-row" id="actionRow">
+  <button type="button" class="ghost-btn" id="downloadPngBtn">Download PNG</button>
+  <button type="button" class="ghost-btn" id="downloadPdfBtn">Download PDF</button>
+  <a class="ghost-btn" href="/">Write your own</a>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="../theme-engine.js"></script>
+<script src="view.js"></script>
+</body>
+</html>

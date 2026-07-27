@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Keepsake — a card, written for someone</title>
+<meta name="description" content="Write a card-style message and seal it for someone you love.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Caveat:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="desk">
+
+  <header class="brand">
+    <span class="brand-mark">Keepsake</span>
+    <span class="brand-tag">a card, written by hand — sent through the wire</span>
+  </header>
+
+  <main class="stage" id="composeView">
+
+    <section class="panel compose" aria-label="Write your card">
+
+      <div class="field-group">
+        <span class="eyebrow">01 · Who's it for</span>
+        <label class="field">
+          <span>Recipient's name</span>
+          <input type="text" id="recipientInput" placeholder="e.g. Priya" maxlength="40">
+        </label>
+        <label class="field">
+          <span>Your name (signature)</span>
+          <input type="text" id="senderInput" placeholder="e.g. Arjun" maxlength="40">
+        </label>
+      </div>
+
+      <div class="field-group">
+        <span class="eyebrow">02 · Choose a feeling</span>
+        <div class="theme-picker" id="themePicker">
+          <button type="button" class="theme-chip is-active" data-theme="love">
+            <svg viewBox="0 0 24 24"><path d="M12 20.5s-7.6-4.6-10-9.3C.4 7.7 2.2 4 5.8 4c2 0 3.6 1.1 4.5 2.7C11.2 5.1 12.8 4 14.8 4c3.6 0 5.4 3.7 3.8 7.2-2.4 4.7-10 9.3-10 9.3z"/></svg>
+            <span>Love</span>
+          </button>
+          <button type="button" class="theme-chip" data-theme="family">
+            <svg viewBox="0 0 24 24"><path d="M12 3l2 4 4 .6-3 3 .8 4.2L12 12.8 8.2 14.8 9 10.6l-3-3L10 7z"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M7 18h10"/></svg>
+            <span>Family</span>
+          </button>
+          <button type="button" class="theme-chip" data-theme="friendship">
+            <svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3.2"/><circle cx="17" cy="10.5" r="2.6"/><path d="M3 19c.5-3.2 2.6-5 5-5s4.3 1.7 5 4.6M13.5 19c.3-2.4 1.8-4 4-4s3.7 1.4 4 3.6"/></svg>
+            <span>Friendship</span>
+          </button>
+        </div>
+
+        <div class="tone-picker" id="tonePicker" aria-label="Emotional tone"></div>
+      </div>
+
+      <div class="field-group">
+        <span class="eyebrow">03 · Set the scene</span>
+        <div class="swatch-row" id="swatchRow">
+          <button type="button" class="swatch is-active" data-bg="bg-1" title="Dusk rose"></button>
+          <button type="button" class="swatch" data-bg="bg-2" title="Sage morning"></button>
+          <button type="button" class="swatch" data-bg="bg-3" title="Amber hour"></button>
+          <button type="button" class="swatch" data-bg="bg-4" title="Midnight ink"></button>
+          <button type="button" class="swatch" data-bg="bg-5" title="Plain paper"></button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <span class="eyebrow">04 · Write the message</span>
+
+        <details class="ai-panel" id="aiPanel">
+          <summary>Not sure how to say it? Let AI help.</summary>
+          <div class="ai-panel-body">
+            <label class="field">
+              <span>Tell me a bit of context — who they are, what's happening, what you want to convey</span>
+              <textarea id="aiContextInput" rows="3" maxlength="1200" placeholder="e.g. my mom just retired after 30 years of teaching, we're close, I want to thank her for everything"></textarea>
+            </label>
+            <div class="ai-panel-row">
+              <label class="length-select">
+                <span>Length</span>
+                <select id="aiLengthInput">
+                  <option value="short">Short</option>
+                  <option value="medium" selected>Medium</option>
+                  <option value="long">Heartfelt &amp; long</option>
+                </select>
+              </label>
+              <button type="button" class="ghost-btn small" id="aiDraftBtn">Frame my message</button>
+            </div>
+            <p class="ai-note" id="aiNote" hidden></p>
+          </div>
+        </details>
+
+        <label class="field">
+          <textarea id="messageInput" rows="6" maxlength="1000" placeholder="Say the thing you keep meaning to say..."></textarea>
+        </label>
+      </div>
+
+      <div class="field-group">
+        <span class="eyebrow">05 · Tuck in a photo (optional)</span>
+        <label class="dropzone" id="dropzone" for="imageInput">
+          <input type="file" id="imageInput" accept="image/*" hidden>
+          <span class="dz-label">Click or drop an image</span>
+          <span class="dz-hint">A photo, a doodle, anything</span>
+        </label>
+        <button type="button" class="ghost-btn small" id="removeImageBtn" hidden>Remove photo</button>
+      </div>
+
+      <button type="button" class="seal-btn" id="generateBtn">
+        <span class="seal-btn-icon">✦</span>
+        <span>Seal</span>
+      </button>
+
+    </section>
+
+    <section class="panel preview" aria-label="Card preview">
+      <canvas id="previewAmbient" class="preview-ambient"></canvas>
+      <div class="card-stage" id="cardStage">
+        <article class="card theme-love bg-1" id="card">
+          <div class="card-border"></div>
+          <div class="wax-seal" id="waxSeal">
+            <svg viewBox="0 0 24 24" id="sealIcon"></svg>
+          </div>
+          <div class="card-photo-wrap" id="cardPhotoWrap" hidden>
+            <img id="cardPhoto" alt="">
+          </div>
+          <p class="card-eyebrow">for</p>
+          <h2 class="card-recipient" id="cardRecipient">someone dear</h2>
+          <p class="card-message" id="cardMessage">Your words will appear here as you write them — this is a live preview of the card you're building.</p>
+          <p class="card-signature" id="cardSignature">— a friend</p>
+        </article>
+
+        <div class="mini-envelope" id="miniEnvelope">
+          <div class="mini-envelope-body"></div>
+          <div class="mini-envelope-flap"></div>
+          <div class="mini-seal" id="miniSeal">
+            <svg viewBox="0 0 24 24" id="miniSealIcon"></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-row" id="actionRow" hidden>
+        <button type="button" class="ghost-btn" id="shareBtn">Get shareable link</button>
+        <button type="button" class="ghost-btn" id="downloadPngBtn">Download PNG</button>
+        <button type="button" class="ghost-btn" id="downloadPdfBtn">Download PDF</button>
+      </div>
+
+      <div class="share-box" id="shareBox" hidden>
+        <input type="text" id="shareLinkInput" readonly>
+        <button type="button" class="ghost-btn small" id="copyLinkBtn">Copy</button>
+      </div>
+      <p class="share-note" id="shareNote" hidden></p>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <span>Made with <span class="footer-heart">♥</span> — no accounts, no noise, just a card.</span>
+  </footer>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="theme-engine.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

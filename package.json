@@ -1,0 +1,16 @@
+{
+  "name": "keepsake-cards",
+  "version": "1.0.0",
+  "description": "Send dynamic, card-style messages to the people you love.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
